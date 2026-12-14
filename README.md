@@ -2,6 +2,10 @@
 
 A store wants to help returning shoppers find products they will buy next week. This project builds a shortlist, ranks it and checks how many future purchases appear in the first ten positions.
 
+**Which model would I test?** Among the simulated buyers, ALS retrieved 54.5% of the products they later bought. LightGBM retrieved 47.4%, but put relevant products closer to the top on average (NDCG 0.339 versus 0.324). I would test LightGBM on a short shelf and keep ALS as the challenger for a longer list.
+
+![How early relevant items appear in the ranked list](reports/chart.png)
+
 **[Open the model comparison](reports/results.md)** · [Labels and bias](docs/labels.md) · [Online test](docs/experiment.md)
 
 | Step | What happens |
