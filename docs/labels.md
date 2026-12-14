@@ -1,7 +1,9 @@
-# What counts as a useful suggestion?
+# Who enters the scorecard?
 
-A positive is a distinct product purchased in the seven days after a cutoff. Repeated purchases count once. A shopper can buy the same item again. Viewed or purchased products stay eligible. The retrieval stage gives past views, carts and purchases weights 1, 3 and 5. The ranker uses graded historical interactions but learns a binary purchase label.
+The first 60 days supply training features. The following seven days supply labels. I freeze the LightGBM ranker and rebuild popularity, cosine neighbors, and implicit ALS at days 69, 76, 83 and 90. Each evaluation window covers seven days. Day zero starts at the earliest recorded timestamp.
 
-Train features stop before day 60. Training outcomes span days 60–66. For evaluation rebuild co-occurrence and latent factors from days 0–89. Evaluate purchases on days 90–96. Each candidate source contributes up to 30 items. A purchase outside the candidate set still counts in recall and ideal DCG. Only returning shoppers with purchases have defined relevance here. Coverage and novelty use these same lists.
+For Retailrocket an item needs three prior events. All prior visitors with history on those items inform the models. The scoring pass runs for returning buyers only, including customers whose purchase falls outside the available catalog. The synthetic exercise keeps every previously observed product.
 
-Candidates without purchases are weak negatives. A shopper might never have seen an item. Neither these observations nor the example logs tell us the effect of rank position. Instrument the served list and position. Introduce a small randomized swap and estimate display propensities before using inverse propensity weights. A purchase predictor trained on prior placements can amplify their biases.
+Each method ranks the same union of up to 30 candidates per retrieval source. A purchase missing from the shortlist still reduces recall. NDCG rewards correct products near the front. Coverage is the fraction of the eligible catalog appearing on the evaluated lists.
+
+The scorecard estimates ranking quality conditional on a purchase. It cannot measure incremental sales or the experience of nonbuyers. A person can return across weeks, so bootstrap draws resample people and retain all their windows. These are diagnostic comparisons on observed shopping histories.

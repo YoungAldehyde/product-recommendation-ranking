@@ -10,7 +10,7 @@ import sys
 
 SOURCE = 'https://www.kaggle.com/api/v1/datasets/download/retailrocket/ecommerce-dataset/events.csv'
 MEMBER = 'events.csv'
-CREDIT = 'Retailrocket and Roman Zykov · [Events](https://www.kaggle.com/datasets/retailrocket/ecommerce-dataset) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Filtered first-period catalog and user sample. This example report uses the same license.'
+CREDIT = 'Retailrocket and Roman Zykov · [Events](https://www.kaggle.com/datasets/retailrocket/ecommerce-dataset) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Rebuilt the eligible catalog at each cutoff from prior events. This example report uses the same license.'
 ROOT = Path(__file__).resolve().parent
 
 

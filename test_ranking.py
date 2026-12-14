@@ -19,3 +19,30 @@ def test_retrieval_miss_stays_in_denominator():
 
 def test_order():
     assert evaluate({1:[2,1]}, {1:{2}},np.ones(4),2)[2]==1
+
+
+def test_sparse_factors():
+    from scipy.sparse import csr_matrix
+    from run import update,als
+    x=csr_matrix([[1.,0.],[0.,0.],[1.,3.]])
+    factors=update(x,np.eye(2))
+    extra=3*np.log(2.)
+    assert np.isclose(factors[0,0],(1+extra)/(1.35+extra))
+    assert not factors[1].any()
+    users,items=als(x)
+    assert users.shape==(3,12) and items.shape==(2,12)
+    assert np.isfinite(users@items.T).all()
+
+
+def test_catalog_exclusion_and_outside_purchase():
+    frame=pd.DataFrame({"u":[5]*5,"i":[100,100,100,200,300],"day":[1,2,3,4,8],"event":["view"]*4+["transaction"]})
+    test,truth,_=candidates(frame,7,3,True)
+    assert test.sku.tolist()==[100] and truth[5]=={300} and test.label.sum()==0
+
+
+def test_ranker_without_future_features():
+    from run import train_model, FEATURES
+    train=candidates(shopping(n=250),60,1,True)[0]
+    model=train_model(train)
+    assert "label" not in model.feature_name_
+    assert np.isfinite(model.predict_proba(train[FEATURES])).all()
