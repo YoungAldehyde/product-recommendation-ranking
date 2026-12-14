@@ -1,43 +1,46 @@
-# Which products should fill ten recommendation slots?
+# Which products belong in the first ten recommendations?
 
-A store wants to help returning shoppers find products they will buy next week. This project builds a shortlist, ranks it and checks how many future purchases appear in the first ten positions.
+**Take LightGBM into a controlled test.** In four weeks of Retailrocket data, its top ten captured an average of **12.41%** of a returning buyer's next-week purchases. The same measure was 7.94% for co-occurrence, 5.71% for implicit ALS and 0.72% for popularity.
 
-**Public data decision — hold.** The [Retailrocket run](reports/public/results.md) left just three eligible buyers after the catalog, history and test-window filters. One shopper can move the average by up to 33 percentage points. There is too little evidence here to choose a model. The next test should widen the catalog and report several prespecified weekly windows.
+Only people who went on to buy something enter this comparison. The 495 distinct buyers contribute 536 buyer-weeks. These results tell us how well the list anticipates a purchase. Estimating whether it causes a purchase requires a randomized test that includes nonbuyers.
 
-**What the simulation shows.** Among the simulated buyers, ALS retrieved 54.5% of the products they later bought. LightGBM retrieved 47.4%, but put relevant products closer to the top on average (NDCG 0.339 versus 0.324). This suggests testing LightGBM on a short shelf and ALS on a longer list once a larger sample is available.
+![Retailrocket buyers. Top-ten recall and ranking quality with 95% intervals](reports/public/chart.png)
 
-![How early relevant items appear in the ranked list](reports/chart.png)
+[Weekly results](reports/public/results.md) · [Who counted and why](docs/labels.md) · [Online test plan](docs/experiment.md)
 
-**[Open the model comparison](reports/results.md)** · [Labels and bias](docs/labels.md) · [Online test](docs/experiment.md)
+## How the comparison works
 
-| Step | What happens |
-| --- | --- |
-| Find candidates | Combine products often viewed together, an implicit-feedback ALS model and popular products. |
-| Rank the shortlist | LightGBM learns from product popularity, recent activity, item similarity and shopper history. |
-| Check future purchases | At a later cutoff, rebuild the candidates using only history then available. Compare all four lists against the same next-week buyers. |
+1. Use the first 60 days to generate features and the following seven days to label purchases. Fit a LightGBM ranker and keep it fixed.
+2. At the start of each evaluation week, rebuild the catalog and candidate sources from prior events. Combine up to 30 suggestions each from popularity, co-occurrence and implicit ALS.
+3. Rank the same shortlist four ways. A purchase outside the shortlist counts as a miss. Recall@10 rewards finding items anywhere in the first ten, while NDCG@10 also rewards putting them near the top.
 
-Recall measures the share of relevant products found. NDCG rewards finding them early. Coverage measures how much of the eligible catalog the lists expose. Novelty measures how rarely the items appeared historically. An obscure item can score well on novelty and still be a poor suggestion.
+LightGBM scored 0.1030 on NDCG@10, a gain of 0.1006 over popularity (paired 95% interval 0.0799 to 0.1228). The intervals resample people 1,000 times and keep their weeks together. They exclude model training variation.
 
-The example simulates category preferences, revisits and purchases. Rankings reflect what this generator rewards. Before testing with shoppers, I would break results out by history length and measure the share of future purchases missing from every candidate source.
+The best list still missed most future purchases. Before investing in another ranker, measure how many of those purchases ever made the shortlist. Then compare purchases per eligible visitor and catalog coverage in the live test.
 
-## Reproduce the public check
+## Synthetic data
 
-Run `python public_sample.py` to fetch the published events file in temporary storage. It writes aggregate results to `reports/public/`. The command below is the manual alternative.
+In the [simulated store](reports/results.md), ALS scored higher for top-ten recall and LightGBM put more relevant items near the top. The simulated preferences determine this trade-off.
 
-Download [Retailrocket events](https://www.kaggle.com/datasets/retailrocket/ecommerce-dataset) separately and run `python run.py --events data/events.csv`. Credit to Retailrocket and Roman Zykov under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Source rows are excluded. To bound the exercise, the loader keeps the 600 products and 3,000 shoppers with the most events in the first 60 days, then follows those IDs for 97 days. This favors active shoppers and established products. A sparse sample can be too small to train.
+![Synthetic data, top-ten recommendation metrics](reports/chart.png)
 
-## Run it
+## Data and credit
 
-Use Python 3.11 in a fresh virtual environment. The default run uses seeded synthetic data and needs no account.
+[Retailrocket events](https://www.kaggle.com/datasets/retailrocket/ecommerce-dataset) by Retailrocket and Roman Zykov, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The public report credits the source and records the archive hash.
+
+## Reproduce it
+
+Use Python 3.11 in a fresh environment. Run the first three commands for the synthetic example and tests. The last command downloads the public dataset into temporary storage and writes aggregate results to `reports/public/`. No source rows are committed.
 
 ```sh
 python -m pip install -r requirements.txt
 python run.py
 python -m pytest -q
+python public_sample.py
 ```
 
-Open [the generated report](reports/results.md) or see the [latest verification run](https://github.com/YoungAldehyde/product-recommendation-ranking/actions).
+[See the verification runs](https://github.com/YoungAldehyde/product-recommendation-ranking/actions)
 
 ## 한국어 요약
 
-쇼핑몰 추천 영역 10칸에 어떤 상품을 넣을지 비교합니다. 과거 행동으로 후보를 만들고, 이후 7일 동안 실제로 구매한 상품이 얼마나 상단에 나왔는지 평가합니다. 공개 데이터에서 조건에 맞는 구매자는 3명뿐이라 모델 선택은 보류했습니다.
+다음 주에 구매한 기존 고객 495명을 4주간 평가했습니다. LightGBM 추천 상위 10개가 실제 구매 상품의 평균 12.41%를 포함했습니다. 매출 증가 효과는 구매하지 않은 방문자까지 포함한 무작위 실험으로 확인해야 합니다.
